@@ -11,7 +11,7 @@ from .modules.re_chain_type_sync import chainFileTypeForCollection
 from .modules.re_chain_propertyGroups import exportChildren
 from .modules.re_chain_operators import chainGroupAttrFlags,chain2GroupAttrFlags
 
-API_VERSION = 2
+API_VERSION = 3
 COLLECTION_TYPES = ("RE_CHAIN_COLLECTION","RE_CLSP_COLLECTION")
 
 #File version used when export_bytes is not given one: the version MH Wilds reads

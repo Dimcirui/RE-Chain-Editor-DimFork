@@ -83,9 +83,10 @@ class Chain2HeaderData():
 		self.collisionFilterHit5 = 0
 		self.collisionFilterHit6 = 0
 		self.collisionFilterHit7 = 0
-		self.wilds_unkn0 = 0#Struct count, free links probably
-		self.highFPSCalculateMode = 1#ENUM, WILDS
-		self.wilds_unkn1 = 0
+		#No name in the game: wilds_unkn0, restartDampingHoldIterations, wilds_unkn2
+		self.wilds_unkn0 = 0
+		self.restartDampingHoldIterations = 1
+		self.highFpsCalculateMode = 0#ENUM HighFpsCalculateMode
 		self.wilds_unkn2 = 0
 		self.padding0 = 0
 		self.padding1 = 0
@@ -144,8 +145,8 @@ class Chain2HeaderData():
 		self.collisionFilterHit7 = read_ubyte(file)
 		if version >= VERSION_MHWILDS:
 			self.wilds_unkn0 = read_ushort(file)
-			self.highFPSCalculateMode = read_ushort(file)
-			self.wilds_unkn1 = read_ubyte(file)
+			self.restartDampingHoldIterations = read_ushort(file)
+			self.highFpsCalculateMode = read_ubyte(file)
 			self.wilds_unkn2 = read_ubyte(file)
 			self.padding0 = read_ushort(file)
 			if version < VERSION_ONIMUSHA:
@@ -195,8 +196,8 @@ class Chain2HeaderData():
 		write_ubyte(file, self.collisionFilterHit7)
 		if version >= VERSION_MHWILDS:
 			write_ushort(file, self.wilds_unkn0)
-			write_ushort(file, self.highFPSCalculateMode)
-			write_ubyte(file, self.wilds_unkn1)
+			write_ushort(file, self.restartDampingHoldIterations)
+			write_ubyte(file, self.highFpsCalculateMode)
 			write_ubyte(file, self.wilds_unkn2)
 			write_ushort(file, self.padding0)
 			if version < VERSION_ONIMUSHA:
@@ -774,7 +775,7 @@ class Chain2GroupData():
 		self.nodeOffset = 0
 		self.settingID = 0
 		self.nodeCount = 0
-		self.rotationOrder = 0#ENUM
+		self.rotationOrder = 0#ExeOrder in the game
 		self.autoBlendCheckNodeNo = 0
 		self.windID = 0
 		self.tag0 = 0
@@ -798,8 +799,8 @@ class Chain2GroupData():
 		self.clspFlags1 = -1#VERSION 52
 		self.subGroupDataOffset = 0#VERSION 48
 
-		self.terminateNodeNameHash = 0#MURMUR HASH
-		self.interpCount = 0
+		self.terminateNodeNameHash = 0#GroupNameHash in the game: murmur hash of the last node's bone name
+		self.interpCount = 0#NodeInterpolationCount in the game
 		self.nodeInterpolationMode = 3
 		self.padding = 0
 		
@@ -899,7 +900,7 @@ class Chain2WindSettingsData():
 		self.randomDamping = 0.5
 		self.randomDampingCycle = 3.0
 		self.randomCycleScaling = 1.0
-		self.null = 0
+		self.unknown14 = 0#Not a float: kept as the file's 4 bytes
 		self.dir0X = 0.9284768
 		self.dir0Y = 0.0
 		self.dir0Z = 0.3713907
@@ -948,7 +949,7 @@ class Chain2WindSettingsData():
 		self.randomDamping = read_float(file)
 		self.randomDampingCycle = read_float(file)
 		self.randomCycleScaling = read_float(file)
-		self.null = read_float(file)
+		self.unknown14 = read_uint(file)
 		self.dir0X = read_float(file)
 		self.dir0Y = read_float(file)
 		self.dir0Z = read_float(file)
@@ -998,7 +999,7 @@ class Chain2WindSettingsData():
 		write_float(file, self.randomDamping)
 		write_float(file, self.randomDampingCycle)
 		write_float(file, self.randomCycleScaling)
-		write_float(file, self.null)
+		write_uint(file, self.unknown14)
 		write_float(file, self.dir0X)
 		write_float(file, self.dir0Y)
 		write_float(file, self.dir0Z)

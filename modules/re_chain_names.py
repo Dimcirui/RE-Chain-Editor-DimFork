@@ -1,4 +1,4 @@
-#Display names. A name is the game's own where MH Wilds has one, otherwise one that says what the option does when that is
+#Display names. A name is the game's own where MH Wilds or RE9 has one, otherwise one that says what the option does when that is
 #known, otherwise the original RE Chain Editor name. The add-on preference "Original RE Chain Editor names" brings back the
 #original names, except where those named a different field than the one the file holds.
 import bpy
@@ -18,7 +18,8 @@ def pickName(new,legacy):
 FLAG_NAMES = {
 	#Chain group attribute flags (and the setting's Group Default Attribute)
 	"RootRotation":("Free Root Rotation","Root Rotation"),
-	"AngleLimit":("Enabled Angle Limit","Angle Limit"),
+	#No name in the game; not the prefab's EnabledAngleLimit switch, which the file does not set
+	"AngleLimit":("Angle Limit","Angle Limit"),
 	"ScaleAnimation":("Enabled Scale Animation","Scale Animation"),
 	"CollisionDefault":("Collision from Setting","Collision Default"),
 	"CollisionSelf":("Self Collision","Collision Self"),
@@ -30,6 +31,7 @@ FLAG_NAMES = {
 	"EnablePartBlend":("Enable Part Blend","Enable Part Blend"),
 	"WindDefault":("Wind from Setting","Wind Default"),
 	"TransAnimation":("Lengths from Pose","Trans Animation"),
+	#No name in the game; not the prefab's EnabledAngleLimitReflection switch
 	"AngleLimitRestitution":("Angle Limit Bounce","Angle Limit Restitution"),
 	"StretchBoth":("Stretch Both","Stretch Both"),
 	"EndRotConstraint":("End Rot Constraint","End Rot Constraint"),
@@ -56,8 +58,16 @@ def flagLabel(key):
 
 #Panel fields: (property group class, property) -> original name
 PROP_NAMES = {
-	("chainHeaderPropertyGroup","wilds_unkn1"):"Wilds Unknown",
+	("chainHeaderPropertyGroup","highFpsCalculateMode"):"Wilds Unknown",
 	("chainHeaderPropertyGroup","wilds_unkn2"):"Wilds Unknown 2",
+	("chainSettingsPropertyGroup","springCalcType"):"Spring Calculation Type",
+	("chainSettingsPropertyGroup","reduceSelfDistanceRate"):"Reduce Self Distance Rate",
+	("chainSettingsPropertyGroup","secondReduceDistanceRate"):"Second Reduce Distance Rate",
+	("chainSettingsPropertyGroup","coefOfElasticity"):"Coefficient Of Elasticity",
+	("chainSettingsPropertyGroup","windEffectCoef"):"Wind Effect Coefficient",
+	("chainSettingsPropertyGroup","envWindEffectCoef"):"Env Wind Effect Coefficient",
+	("chainSettingsPropertyGroup","motionForceCalcType"):"Motion Force Calculation Type (chain2)",
+	("chainGroupPropertyGroup","interpCount"):"Interpolation Count (chain2)",
 	}
 
 def propLabel(propertyGroup,prop):

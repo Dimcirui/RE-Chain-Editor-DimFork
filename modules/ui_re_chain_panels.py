@@ -315,11 +315,11 @@ class OBJECT_PT_ChainHeaderPanel(Panel):
 			col2.prop(re_chain_header, "legacyVersion")
 		else:
 			#Greyed: Restart Damping Hold off / Chain Attribute Flags without Alternative Restart Iterations
-			greyed(col2,re_chain_header.wilds_unkn2 == 1).prop(re_chain_header, "highFPSCalculateMode")
+			greyed(col2,re_chain_header.wilds_unkn2 == 1).prop(re_chain_header, "restartDampingHoldIterations")
 			greyed(col2,re_chain_header.chainAttrFlags & 0x2).prop(re_chain_header, "restartIterationsAlt")
 			col2.prop(re_chain_header, "freeLinkJoint")
 			col2.prop(re_chain_header, "taperedCollideMethod")
-			col2.prop(re_chain_header, "wilds_unkn1",text=propLabel(re_chain_header,"wilds_unkn1"))
+			col2.prop(re_chain_header, "highFpsCalculateMode",text=propLabel(re_chain_header,"highFpsCalculateMode"))
 			col2.prop(re_chain_header, "wilds_unkn2",text=propLabel(re_chain_header,"wilds_unkn2"))
 		row = col2.row()
 		row.prop(re_chain_header, "collisionFilterHitBits0")
@@ -475,7 +475,7 @@ class OBJECT_PT_ChainSettingsPanel(Panel):
 		col2.prop(re_chain_chainsettings, "collideMaxVelocity")
 		springOn = not isChain2 or re_chain_chainsettings.springForce != 0.0
 		col2.prop(re_chain_chainsettings, "springForce")
-		greyed(col2,springOn).prop(re_chain_chainsettings, "springCalcType")
+		greyed(col2,springOn).prop(re_chain_chainsettings, "springCalcType",text=propLabel(re_chain_chainsettings,"springCalcType"))
 		greyed(col2,springOn).prop(re_chain_chainsettings, "springLimitRate")
 		if isChain2 and springOn and re_chain_chainsettings.springLimitRate != 0.0:
 			note = col2.row()
@@ -483,12 +483,12 @@ class OBJECT_PT_ChainSettingsPanel(Panel):
 			note.label(text="Spring Limit Rate 1 or more: the spring never acts" if re_chain_chainsettings.springLimitRate >= 1.0 else "The spring acts only outside the Spring Limit Rate cone",icon="INFO")
 		greyed(col2,springOn).prop(re_chain_chainsettings, "springMaxVelocity")
 
-		col2.prop(re_chain_chainsettings, "reduceSelfDistanceRate",slider=True)
+		col2.prop(re_chain_chainsettings, "reduceSelfDistanceRate",slider=True,text=propLabel(re_chain_chainsettings,"reduceSelfDistanceRate"))
 		col2.prop(re_chain_chainsettings, "secondReduceDistanceSpeed")
-		greyed(col2,not isChain2 or re_chain_chainsettings.secondReduceDistanceSpeed != 0.0).prop(re_chain_chainsettings, "secondReduceDistanceRate",slider=True)
+		greyed(col2,not isChain2 or re_chain_chainsettings.secondReduceDistanceSpeed != 0.0).prop(re_chain_chainsettings, "secondReduceDistanceRate",slider=True,text=propLabel(re_chain_chainsettings,"secondReduceDistanceRate"))
 		col2.prop(re_chain_chainsettings, "friction",slider=True)
 		col2.prop(re_chain_chainsettings, "shockAbsorptionRate",slider=True)
-		col2.prop(re_chain_chainsettings, "coefOfElasticity",slider=True)
+		col2.prop(re_chain_chainsettings, "coefOfElasticity",slider=True,text=propLabel(re_chain_chainsettings,"coefOfElasticity"))
 		#Greyed: MH Wilds does not read these
 		greyed(col2,not isChain2).prop(re_chain_chainsettings, "coefOfExternalForces",slider=True)
 		col2.prop(re_chain_chainsettings, "stretchInteractionRatio",slider=True)
@@ -499,7 +499,7 @@ class OBJECT_PT_ChainSettingsPanel(Panel):
 		if object.parent == None or object.parent.get("TYPE",None) != "RE_CHAIN_WINDSETTINGS":
 			col2.prop(re_chain_chainsettings, "fileWindID")
 		if isChain2:
-			col2.prop(re_chain_chainsettings, "motionForceCalcType")
+			col2.prop(re_chain_chainsettings, "motionForceCalcType",text=propLabel(re_chain_chainsettings,"motionForceCalcType"))
 			col2.prop(re_chain_chainsettings, "elasticLimit")
 		row = col2.row()
 		#Greyed when nothing reads it; the line under it says what does
@@ -516,8 +516,8 @@ class OBJECT_PT_ChainSettingsPanel(Panel):
 		col2.prop(re_chain_chainsettings, "windDelayType")
 		#Greyed: only Wind Delay Type Manual reads it
 		greyed(col2,not isChain2 or re_chain_chainsettings.windDelayType == "2").prop(re_chain_chainsettings, "windDelaySpeed")
-		col2.prop(re_chain_chainsettings, "windEffectCoef",slider=True)
-		col2.prop(re_chain_chainsettings, "envWindEffectCoef",slider=True)
+		col2.prop(re_chain_chainsettings, "windEffectCoef",slider=True,text=propLabel(re_chain_chainsettings,"windEffectCoef"))
+		col2.prop(re_chain_chainsettings, "envWindEffectCoef",slider=True,text=propLabel(re_chain_chainsettings,"envWindEffectCoef"))
 		col2.prop(re_chain_chainsettings, "velocityLimit")
 		col2.prop(re_chain_chainsettings, "hardness",slider=True)
 class OBJECT_PT_ChainSettingsSubDataPanel(Panel):
@@ -603,7 +603,7 @@ class OBJECT_PT_ChainGroupPanel(Panel):
 			row.prop(re_chain_chaingroup, "collisionFilterFlags")
 			row.operator("re_chain.set_bit_flags",icon='DOWNARROW_HLT', text="").target = "re_chain_chaingroup.collisionFilterFlags"
 		else:#chain2
-			col2.prop(re_chain_chaingroup, "interpCount")
+			col2.prop(re_chain_chaingroup, "interpCount",text=propLabel(re_chain_chaingroup,"interpCount"))
 			#Greyed: with no count every node is simulated
 			greyed(col2,re_chain_chaingroup.interpCount != 0).prop(re_chain_chaingroup, "nodeInterpolationMode")
 		

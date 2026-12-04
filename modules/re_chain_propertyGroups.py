@@ -1059,6 +1059,27 @@ class chainToolPanelPropertyGroup(bpy.types.PropertyGroup):
 		type=bpy.types.Collection,
 		poll = filterChainCollection,
 	)
+#Enums whose file value may be one the game's enum does not list: the stored value is listed as a number. The strings are
+#kept at module level, as Blender needs the strings a dynamic enum returns to stay alive
+UNLISTED_ITEMS = {}
+def withUnlisted(items,stored):
+	if any(item[3] == stored for item in items):
+		return items
+	if stored not in UNLISTED_ITEMS:
+		UNLISTED_ITEMS[stored] = (str(stored), f"{stored} (not in the game's enum)", "A value from the file that the game's enum does not list, kept as it is", stored)
+	return items + [UNLISTED_ITEMS[stored]]
+
+HIGH_FPS_CALCULATE_MODES = [("0", "HighFpsCalculateMode_Default", "", 0),
+	("1", "HighFpsCalculateMode_LimitedVariableStepTime", "", 1),
+	("2", "HighFpsCalculateMode_VariableStepTime", "", 2)]
+def getHighFpsCalculateModes(self, context):
+	return withUnlisted(HIGH_FPS_CALCULATE_MODES, self.get("highFpsCalculateMode",0) if self is not None else 0)
+
+WIND_DIRECTIONS = [("0", "WindDirection_Global", "", 0), ("1", "WindDirection_Local", "", 1)]
+def getWindDirections(self, context):
+	#RE9 files have 2
+	return withUnlisted(WIND_DIRECTIONS, self.get("windDirection",1) if self is not None else 1)
+
 class chainHeaderPropertyGroup(bpy.types.PropertyGroup):
 
 	'''version: IntProperty(
@@ -1221,18 +1242,18 @@ class chainHeaderPropertyGroup(bpy.types.PropertyGroup):
 		max = 255,
 		)
 	#chain2
-	highFPSCalculateMode: IntProperty(
+	restartDampingHoldIterations: IntProperty(
 		name="Restart Damping Hold Iterations",
-		description="How many restart iterations run with the damping held at 1.0",
+		description="How many restart iterations run with the damping held at 1.0. No name in the game; this is not High FPS Calculate Mode",
 		default = 1,
 		min = 0,
 		max = 65535
-		
+
 		)
-	
+
 	restartIterationsAlt: IntProperty(
 		name="Alternative Restart Iterations",
-		description="The restart iteration count used when Chain Attribute Flags has Alternative Restart Iterations ticked",
+		description="The restart iteration count used when Chain Attribute Flags has Alternative Restart Iterations ticked. No name in the game",
 		default = 0,
 		min = 0,
 		max = 65535,
@@ -1251,16 +1272,15 @@ class chainHeaderPropertyGroup(bpy.types.PropertyGroup):
 		min = 0,
 		max = 255,
 		)
-	wilds_unkn1: IntProperty(
-		name="Default Accumulate Mode",
-		description="1 waits until the accumulated time exceeds half a step before stepping. Usually 1",
+	highFpsCalculateMode: EnumProperty(
+		name="High FPS Calculate Mode",
+		description="How the steps follow a frame rate above the step frame. Limited Variable Step Time waits until the accumulated time exceeds half a step before stepping. Usually Limited Variable Step Time",
+		items=getHighFpsCalculateModes,
 		default = 0,
-		min = 0,
-		max = 255,
 		)
 	wilds_unkn2: IntProperty(
 		name="Restart Damping Hold",
-		description="1 holds the damping at 1.0 for Restart Damping Hold Iterations, then zeroes the velocity",
+		description="1 holds the damping at 1.0 for Restart Damping Hold Iterations, then zeroes the velocity. No name in the game",
 		default = 0,
 		min = 0,
 		max = 255,
@@ -1279,11 +1299,12 @@ def getChainHeader(ChainHeaderData,targetObject,isChain2 = False):
 	if not isChain2:
 		targetObject.re_chain_header.legacyVersion = str(ChainHeaderData.legacyVersion)
 	else:
-		targetObject.re_chain_header.highFPSCalculateMode = ChainHeaderData.highFPSCalculateMode
+		targetObject.re_chain_header.restartDampingHoldIterations = ChainHeaderData.restartDampingHoldIterations
 		targetObject.re_chain_header.restartIterationsAlt = ChainHeaderData.wilds_unkn0
 		targetObject.re_chain_header.freeLinkJoint = ChainHeaderData.freeLinkJoint
 		targetObject.re_chain_header.taperedCollideMethod = ChainHeaderData.taperedCollideMethod
-		targetObject.re_chain_header.wilds_unkn1 = ChainHeaderData.wilds_unkn1
+		#Stored raw: a value outside the enum is listed too
+		targetObject.re_chain_header["highFpsCalculateMode"] = ChainHeaderData.highFpsCalculateMode
 		targetObject.re_chain_header.wilds_unkn2 = ChainHeaderData.wilds_unkn2
 	targetObject.re_chain_header.collisionFilterHitBits0 = ChainHeaderData.collisionFilterHit0
 	targetObject.re_chain_header.collisionFilterHitBits1 = ChainHeaderData.collisionFilterHit1
@@ -1308,11 +1329,11 @@ def setChainHeaderData(ChainHeaderData,targetObject,isChain2 = False):
 	if not isChain2:
 		ChainHeaderData.legacyVersion = int(targetObject.re_chain_header.legacyVersion)
 	else:
-		ChainHeaderData.highFPSCalculateMode = targetObject.re_chain_header.highFPSCalculateMode
+		ChainHeaderData.restartDampingHoldIterations = targetObject.re_chain_header.restartDampingHoldIterations
 		ChainHeaderData.wilds_unkn0 = targetObject.re_chain_header.restartIterationsAlt
 		ChainHeaderData.freeLinkJoint = targetObject.re_chain_header.freeLinkJoint
 		ChainHeaderData.taperedCollideMethod = targetObject.re_chain_header.taperedCollideMethod
-		ChainHeaderData.wilds_unkn1 = targetObject.re_chain_header.wilds_unkn1
+		ChainHeaderData.highFpsCalculateMode = int(targetObject.re_chain_header.highFpsCalculateMode)
 		ChainHeaderData.wilds_unkn2 = targetObject.re_chain_header.wilds_unkn2
 	ChainHeaderData.collisionFilterHit0 = targetObject.re_chain_header.collisionFilterHitBits0
 	ChainHeaderData.collisionFilterHit1 = targetObject.re_chain_header.collisionFilterHitBits1
@@ -1351,10 +1372,8 @@ class chainWindSettingsPropertyGroup(bpy.types.PropertyGroup):
 	windDirection: EnumProperty(
 		name="Wind Direction",
 		description="Apply Data to attribute.",
-		items=[ ("0", "WindDirection_Global", ""),
-				("1", "WindDirection_Local", ""),
-			  ],
-		default = "1",
+		items=getWindDirections,
+		default = 1,
 		)
 	windCount: IntProperty(
 		name = "Wind Count",
@@ -1383,6 +1402,12 @@ class chainWindSettingsPropertyGroup(bpy.types.PropertyGroup):
 		name = "Random Cycle Scaling",
 		description="s stretches every component's Cycle and Interval by one random scale, clamp(1 - s + 2 s R, 0.1, 2) for R between 0 and 1, drawn again every Random Damping Cycle; above 0 each component also starts at a random phase. 0 keeps the scale 1 and starts every component at the start of its Interval. Common values are 0 and 1",
 		default = 1.0,
+		)
+	unknown14: IntProperty(
+		name = "Unknown (+0x14)",
+		description="chain2: the 4 bytes after Random Cycle Scaling, kept as the file had them. Not a float; its meaning is unknown",
+		default = 0,
+		options = {'HIDDEN'},
 		)
 	
 	dir0: FloatVectorProperty(
@@ -1549,7 +1574,8 @@ class chainWindSettingsPropertyGroup(bpy.types.PropertyGroup):
 def getWindSettings(WindSettingsData,targetObject,isChain2 = False):
 	#Done manually to be able to account for chain version differences eventually
 	targetObject.re_chain_windsettings.id = WindSettingsData.id
-	targetObject.re_chain_windsettings.windDirection = str(WindSettingsData.windDirection)
+	#Stored raw: a value outside the enum is listed too
+	targetObject.re_chain_windsettings["windDirection"] = WindSettingsData.windDirection
 	targetObject.re_chain_windsettings.windCount = WindSettingsData.windCount
 	if WindSettingsData.windType in (0,1,2,3):
 		#Stored raw: chain2 lists only None and Wind Or Spring, but another type from the file is kept
@@ -1557,6 +1583,8 @@ def getWindSettings(WindSettingsData,targetObject,isChain2 = False):
 	targetObject.re_chain_windsettings.randomDamping = WindSettingsData.randomDamping
 	targetObject.re_chain_windsettings.randomDampingCycle = WindSettingsData.randomDampingCycle
 	targetObject.re_chain_windsettings.randomCycleScaling = WindSettingsData.randomCycleScaling
+	if hasattr(WindSettingsData,"unknown14"):#Chain2WindSettingsData only
+		targetObject.re_chain_windsettings.unknown14 = toSigned32(WindSettingsData.unknown14)
 	
 	targetObject.re_chain_windsettings.dir0 = (WindSettingsData.dir0X,WindSettingsData.dir0Y,WindSettingsData.dir0Z)
 	targetObject.re_chain_windsettings.min0 = WindSettingsData.min0
@@ -1601,6 +1629,8 @@ def setWindSettingsData(WindSettingsData,targetObject,isChain2 = False):
 	WindSettingsData.randomDamping = targetObject.re_chain_windsettings.randomDamping 
 	WindSettingsData.randomDampingCycle = targetObject.re_chain_windsettings.randomDampingCycle 
 	WindSettingsData.randomCycleScaling = targetObject.re_chain_windsettings.randomCycleScaling 
+	if hasattr(WindSettingsData,"unknown14"):#Chain2WindSettingsData only
+		WindSettingsData.unknown14 = targetObject.re_chain_windsettings.unknown14 & 0xFFFFFFFF
 	
 	WindSettingsData.dir0X = targetObject.re_chain_windsettings.dir0[0]
 	WindSettingsData.dir0Y = targetObject.re_chain_windsettings.dir0[1]
@@ -1673,6 +1703,8 @@ class CHAIN_UL_ChainSettingsSubDataList(bpy.types.UIList):
 SPRING_CALC_TYPES = [("0", "ChainSpringCalcType_Position", "Pulls the node straight back to its rest position", 0),
 					 ("1", "ChainSpringCalcType_Rotation", "Turns the node back to its rest direction about its parent, keeping the distance. Much weaker than Position at the same Spring Force", 1),
 					 ("2", "ChainSpringCalcType_VFRPosition", "", 2), ("3", "ChainSpringCalcType_VFRRotation", "", 3)]
+#chain2 has the game's own enum, SpringCalcType
+CHAIN2_SPRING_CALC_TYPES = [(key, name.replace("ChainSpringCalcType_", "SpringCalcType_"), description, value) for key, name, description, value in SPRING_CALC_TYPES[:2]]
 
 def getSpringCalcTypes(self, context):
 	#MH Wilds (chain2) has Position and Rotation only
@@ -1684,7 +1716,7 @@ def getSpringCalcTypes(self, context):
 		return SPRING_CALC_TYPES
 	#Keep a VFR type a chain2 file came with (read raw, so this callback is not asked again)
 	stored = self.get("springCalcType",0) if self is not None else 0
-	return SPRING_CALC_TYPES[:2] + ([SPRING_CALC_TYPES[stored]] if stored in (2,3) else [])
+	return (SPRING_CALC_TYPES[:2] if useLegacyNames() else CHAIN2_SPRING_CALC_TYPES) + ([SPRING_CALC_TYPES[stored]] if stored in (2,3) else [])
 
 ANGLE_MODES = [("0", "AngleMode_Free", "Any Direction", 0),
 	("1", "AngleMode_LimitCone", "Limit Node Direction to Cone", 1),
@@ -1812,12 +1844,12 @@ class chainSettingsPropertyGroup(bpy.types.PropertyGroup):
 		)
 	dampingPow: FloatProperty(
 		name = "Damping Power",
-		description = "The exponent of the root-to-tip blend (t^power); 0 makes every node take Damping (Min Damping ignored), below 0 uses the exponent -1/power\nVersion 24 and above only",#TODO Add description
+		description = "The exponent of the root-to-tip blend (t^power); 0 makes every node take Damping (Min Damping ignored), below 0 uses the exponent -1/power. No name in the game\nVersion 24 and above only",#TODO Add description
 		default = 1.00,
 		)
 	secondDampingPow: FloatProperty(
 		name = "Second Damping Power",
-		description = "The exponent of the second damping's root-to-tip blend; 0 ignores Second Min Damping\nVersion 24 and above only",#TODO Add description
+		description = "The exponent of the second damping's root-to-tip blend; 0 ignores Second Min Damping. No name in the game\nVersion 24 and above only",#TODO Add description
 		default = 1.0,
 		)
 	collideMaxVelocity: FloatProperty(
@@ -1834,7 +1866,7 @@ class chainSettingsPropertyGroup(bpy.types.PropertyGroup):
 		)
 	springLimitRate: FloatProperty(
 		name = "Spring Limit Rate",
-		description = "Above 0 the spring leaves a node alone inside a cone around its angle limit direction (half angle = half the parent node's angle limit x this) and outside pulls it back only to the cone. 1 or more: the spring never acts. Needs Enabled Angle Limit and an angle limit on the parent node\nVersion 24 and above only",
+		description = "Above 0 the spring leaves a node alone inside a cone around its angle limit direction (half angle = half the parent node's angle limit x this) and outside pulls it back only to the cone. 1 or more: the spring never acts. Needs the group's Angle Limit flag and an angle limit on the parent node\nVersion 24 and above only",
 		default = 0.00,
 		)
 	springMaxVelocity: FloatProperty(
@@ -1844,8 +1876,8 @@ class chainSettingsPropertyGroup(bpy.types.PropertyGroup):
 		unit = "VELOCITY"
 		)
 	springCalcType: EnumProperty(
-		name="Spring Calculation Type",
-		description="Spring Calculation Type.\nVersion 24 and above only",
+		name="Spring Calc Type",
+		description="How the spring pulls a node back.\nVersion 24 and above only",
 		items=getSpringCalcTypes,
 		)
 	windDelayType: EnumProperty(
@@ -1858,14 +1890,14 @@ class chainSettingsPropertyGroup(bpy.types.PropertyGroup):
 		default = "1",
 		)
 	reduceSelfDistanceRate: FloatProperty(
-		name = "Reduce Self Distance Rate",
+		name = "Reduce Distance",
 		description = "The share of the owner's motion free nodes are carried along with",#TODO Add description
 		default = 0.5,
 		soft_min = 0.00,
 		soft_max = 1.00,
 		)
 	secondReduceDistanceRate: FloatProperty(
-		name = "Second Reduce Distance Rate",
+		name = "Second Reduce Distance",
 		description = "That share while the root moves faster than Second Reduce Distance Speed",#TODO Add description
 		default = 0.5,
 		soft_min = 0.00,
@@ -1873,7 +1905,7 @@ class chainSettingsPropertyGroup(bpy.types.PropertyGroup):
 		)
 	secondReduceDistanceSpeed: FloatProperty(
 		name = "Second Reduce Distance Speed",
-		description = "The chain root's speed (m/s) above which Second Reduce Distance Rate is used; 0 never switches",
+		description = "The chain root's speed (m/s) above which Second Reduce Distance is used; 0 never switches",
 		default = 0.00,
 		)
 	friction: FloatProperty(
@@ -1891,7 +1923,7 @@ class chainSettingsPropertyGroup(bpy.types.PropertyGroup):
 		soft_max = 1.00,
 		)
 	coefOfElasticity: FloatProperty(
-		name = "Coefficient Of Elasticity",
+		name = "Elastic Coef",
 		description = "How softly segment lengths are restored, not the spring: stiffness = 1 - clamp(coef x elastic rate)^(rate x dt); 0 restores lengths fully, 1 not at all",#TODO Add description
 		default = 0.00,
 		soft_min = 0.00,
@@ -1899,21 +1931,21 @@ class chainSettingsPropertyGroup(bpy.types.PropertyGroup):
 		)
 	coefOfExternalForces: FloatProperty(
 		name = "Coefficient Of External Forces",
-		description = "MH Wilds does not read this field",#TODO Add description
+		description = "MH Wilds does not read this field. No name in the game",
 		default = 0.00,
 		soft_min = 0.00,
 		soft_max = 1.00,
 		)
 	stretchInteractionRatio: FloatProperty(
 		name = "Stretch Interaction Ratio",
-		description = "Stretch Interaction Ratio",#TODO Add description
+		description = "Its effect is unknown. No name in the game",
 		default = 0.5,
 		soft_min = 0.00,
 		soft_max = 1.00,
 		)
 	angleLimitInteractionRatio: FloatProperty(
 		name = "Angle Limit Interaction Ratio",
-		description = "MH Wilds does not read this field: the parent node always takes 0.3 of an angle limit correction",
+		description = "MH Wilds does not read this field: the parent node always takes 0.3 of an angle limit correction. No name in the game",
 		default = 0.5,
 		soft_min = 0.00,
 		soft_max = 1.00,
@@ -1927,12 +1959,12 @@ class chainSettingsPropertyGroup(bpy.types.PropertyGroup):
 
 	groupDefaultAttr: IntProperty(
 		name="Group Default Attribute",
-		description="Used only by groups with Collision from Setting ticked, and only for its collision switches (Self Collision, Chain Collisions, Virtual Ground, Environment Collision, Collision Group, Scene Colliders). In MH Wilds the link collisions read its Chain Collisions, Environment Collision and Scene Colliders from the setting the header's Default Setting Index picks. Other flags are ignored",
+		description="Used only by groups with Collision from Setting ticked, and only for its collision switches (Self Collision, Chain Collisions, Virtual Ground, Environment Collision, Collision Group, Scene Colliders). In MH Wilds the link collisions read its Chain Collisions, Environment Collision and Scene Colliders from the setting the header's Default Setting Index picks. Other flags are ignored. No name in the game",
 		default = 65536,
 		)
 	windEffectCoef: FloatProperty(
-		name = "Wind Effect Coefficient",
-		description = "Scales the chain's own Wind Settings. The stage (environment) wind uses Env Wind Effect Coefficient instead, on groups with Environment Wind ticked",#TODO Add description
+		name = "Wind Effect Coef",
+		description = "Scales the chain's own Wind Settings. The stage (environment) wind uses Env Wind Effect Coef instead, on groups with Environment Wind ticked",#TODO Add description
 		default = 0.5,
 		soft_min = 0.00,
 		soft_max = 1.00,
@@ -1956,7 +1988,7 @@ class chainSettingsPropertyGroup(bpy.types.PropertyGroup):
 		default = 0.00,
 		)
 	envWindEffectCoef: FloatProperty(
-		name = "Env Wind Effect Coefficient",
+		name = "Env Wind Effect Coef",
 		description = "Scales the stage (environment) wind, for groups with Environment Wind ticked",
 		default = 0.25,
 		)
@@ -1977,17 +2009,17 @@ class chainSettingsPropertyGroup(bpy.types.PropertyGroup):
 		)
 	motionForceCalcTypeTail: IntProperty(
 		name = "Motion Force Calculation Type Tail",
-		description = "The 3 bytes after Motion Force Calculation Type, kept as the file had them",
+		description = "The 3 bytes after Motion Force Calc Type, kept as the file had them",
 		default = 0,
 		options = {'HIDDEN'},
 		)
 	elasticLimit: FloatProperty(
 		name = "Elastic Limit",
-		description = "The stretch cap for segments whose Coefficient Of Elasticity leaves them soft. Usually 0",
+		description = "The stretch cap for segments whose Elastic Coef leaves them soft. Usually 0",
 		default = 0.0,
 		)
 	motionForceCalcType: EnumProperty(
-		name="Motion Force Calculation Type (chain2)",
+		name="Motion Force Calc Type",
 		description="How the motion force is worked out. Init Shape Force is usually used on props, NPCs and environment objects\nVersion 9 and above",
 		items=[ ("0", "MotionForceCalcType_MotionForce", ""),
 				("1", "MotionForceCalcType_InitShapeForce", "On each pose reset, works out one fixed force per free node that cancels gravity and pushes along the node's direction at that moment, by Motion Force. The force then turns with the chain root; changes to Motion Force or the pose apply from the next reset"),
@@ -2182,7 +2214,7 @@ class chainGroupPropertyGroup(bpy.types.PropertyGroup):
 		)
 	autoBlendCheckNodeNo: IntProperty(
 		name = "Auto Blend Check Node Number",
-		description="Its effect is unknown",#TODO Add description
+		description="Its effect is unknown. No name in the game",
 		default = 0,
 		)
 	attrFlags: IntProperty(
@@ -2242,17 +2274,17 @@ class chainGroupPropertyGroup(bpy.types.PropertyGroup):
 		)
 	dampingNoise0: FloatProperty(
 		name = "Damping Noise 0",
-		description = "Each group draws one random value uniform in [Damping Noise 0, Damping Noise 1] and adds it to its damping, only when the prefab's EnabledNoise is set\nVersion 35 and above only",#TODO Add description
+		description = "Each group draws one random value uniform in [Damping Noise 0, Damping Noise 1] and adds it to its damping, only when the prefab's EnabledNoise is set. No name in the game\nVersion 35 and above only",#TODO Add description
 		default = 0.00,
 		)
 	dampingNoise1: FloatProperty(
 		name = "Damping Noise 1",
-		description = "The upper end of the damping noise range (see Damping Noise 0)\nVersion 35 and above only",#TODO Add description
+		description = "The upper end of the damping noise range (see Damping Noise 0). No name in the game\nVersion 35 and above only",#TODO Add description
 		default = 0.00,
 		)
 	endRotConstMax: FloatProperty(
 		name = "End Rotation Constant Max",
-		description = "The wrap-around of End Rot Constraint's twist, not a cap: past this value the twist steps back by it. 4 pi (the usual value) wraps without changing the pose\nVersion 35 and above only",
+		description = "The wrap-around of End Rot Constraint's twist, not a cap: past this value the twist steps back by it. 4 pi (the usual value) wraps without changing the pose. No name in the game, and not the prefab's End Rot Constraint Blend Rate\nVersion 35 and above only",
 		default = 12.566370964050293,
 		)
 	tagCount: IntProperty(
@@ -2269,7 +2301,7 @@ class chainGroupPropertyGroup(bpy.types.PropertyGroup):
 		)
 	colliderQualityLevel: IntProperty(
 		name = "Collider Quality Level",
-		description="Its effect is unknown\nVersion 48 and above only",#TODO Add description
+		description="Its effect is unknown. No name in the game\nVersion 48 and above only",#TODO Add description
 		default = 0,
 		)
 	
@@ -2286,13 +2318,13 @@ class chainGroupPropertyGroup(bpy.types.PropertyGroup):
 	
 	#Chain2
 	interpCount: IntProperty(
-		name = "Interpolation Count (chain2)",
+		name = "Node Interpolation Count",
 		description="chain2: every (count + 1)-th file node is simulated, the ones between are filled in at output by Node Interpolation Mode",
 		default = 0,
 		)
 	nodeInterpolationMode: EnumProperty(
 		name="Node Interpolation Mode (chain2)",
-		description="chain2: how the nodes Interpolation Count skips are filled in at output",
+		description="chain2: how the nodes Node Interpolation Count skips are filled in at output. No name in the game",
 		items=[ ("0", "NodeInterpolationMode_None", "Each skipped node follows the one before it rigidly, keeping its rest offset"),
 				("1", "NodeInterpolationMode_Linear", "Skipped nodes lie on the straight line between the simulated ones, spaced by rest length; position only. With only 2 simulated nodes every mode but None works this way"),
 				("2", "NodeInterpolationMode_SplineLerp", "Skipped nodes lie on a spline through all the simulated nodes"),
@@ -3140,9 +3172,38 @@ LEGACY_FLAG_FIELDS = {
 	"re_chain_chainlink": [("connectFlags", "connectFlagBits", (1, 2, 4, 7, 3, 5, 6))],
 }
 
-def migrateFlagFields(scene=None):
-	"""Move the old list fields of every chain object to their integer fields. Safe to run again: an old field is removed once moved."""
+# Fields renamed to the game's names, or away from a game name they did not hold: (old name, new name). The +0x72 field
+# was named highFPSCalculateMode; the game's High FPS Calculate Mode is the +0x74 field, which was wilds_unkn1.
+RENAMED_FIELDS = {
+	"re_chain_header": [("highFPSCalculateMode", "restartDampingHoldIterations"), ("wilds_unkn1", "highFpsCalculateMode")],
+}
+
+def migrateRenamedFields(propertyGroup, groupName):
 	count = 0
+	for oldName, newName in RENAMED_FIELDS.get(groupName, ()):
+		value = propertyGroup.get(oldName)
+		if value is None:
+			continue
+		if isinstance(value, int):
+			#Raw, as import stores it: High FPS Calculate Mode is now an enum that also lists a value outside it
+			propertyGroup[newName] = value
+		del propertyGroup[oldName]
+		count += 1
+	return count
+
+def migrateFlagFields(scene=None):
+	"""Move the old list fields of every chain object to their integer fields, and renamed fields to their new names. Safe to
+	run again: an old field is removed once moved."""
+	count = 0
+	for groupName in RENAMED_FIELDS:
+		for obj in bpy.data.objects:
+			propertyGroup = getattr(obj, groupName, None)
+			if propertyGroup is not None:
+				count += migrateRenamedFields(propertyGroup, groupName)
+		for sceneData in bpy.data.scenes:#The clipboard
+			clipboard = getattr(sceneData, "re_chain_clipboard", None)
+			if clipboard is not None:
+				count += migrateRenamedFields(getattr(clipboard, groupName), groupName)
 	for obj in bpy.data.objects:
 		for groupName, fields in LEGACY_FLAG_FIELDS.items():
 			propertyGroup = getattr(obj, groupName, None)

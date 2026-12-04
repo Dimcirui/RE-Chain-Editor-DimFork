@@ -17,7 +17,8 @@ def findHeaderObj():
 		else:
 			return None
 PRESET_VERSION = 6#To be changed when there are changes to chain object variables
-skipKeys = set(["subDataList_items"])
+#unknown14: a wind's unknown bytes stay those of its file
+skipKeys = set(["subDataList_items","unknown14"])
 
 #chain and chain2 put the group attribute flags on different bits (Scene Colliders is 0x20000 in chain, 0x10000 in
 #chain2, where chain has Enabled Scale Animation). Presets without chainFileType are told apart by keys only one format sets

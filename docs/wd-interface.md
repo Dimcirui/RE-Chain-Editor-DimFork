@@ -2,7 +2,7 @@
 
 What other add-ons can rely on: how chain, chain2 and CLSP data is stored in the scene, and the in-memory export in `wd_api`. The names below are a stable interface. Renaming one or changing what it means raises `wd_api.API_VERSION` and is recorded under [Changes](#changes).
 
-Current `API_VERSION`: **2**.
+Current `API_VERSION`: **3**.
 
 ## Collections
 
@@ -25,7 +25,7 @@ All data of a file is on objects in the root collection or its child collections
 `wd_api` is a module in the add-on package (`RE-Chain-Editor-DimFork.wd_api` as a legacy add-on). It is imported when the add-on is enabled, so it is in `sys.modules`.
 
 ```python
-API_VERSION = 2
+API_VERSION = 3
 COLLECTION_TYPES = ("RE_CHAIN_COLLECTION", "RE_CLSP_COLLECTION")
 
 class ExportError(Exception): ...   # str(err): problems, one per line; err.problems: the same as a list
@@ -97,7 +97,7 @@ Each table lists the properties export reads, with the field they become in the 
 | `masterSize`, `rotationOrder`, `calculateMode`, `chainAttrFlags`, `parameterFlag`, `calculateStepTime`, `modelCollisionSearch` | same |
 | `collisionFilterHitBits0` … `collisionFilterHitBits7` | `collisionFilterHit0` … `collisionFilterHit7` |
 | `legacyVersion` | same (.chain only) |
-| `highFPSCalculateMode`, `freeLinkJoint`, `taperedCollideMethod`, `wilds_unkn1`, `wilds_unkn2` | same (chain2 only) |
+| `restartDampingHoldIterations`, `freeLinkJoint`, `taperedCollideMethod`, `highFpsCalculateMode`, `wilds_unkn2` | same (chain2 only) |
 | `restartIterationsAlt` | `wilds_unkn0` (chain2 only) |
 
 `version` is the export version and the record counts come from the objects; the `version` property is only display.
@@ -107,6 +107,7 @@ Each table lists the properties export reads, with the field they become in the 
 | Property | File field |
 |---|---|
 | `id`, `windDirection`, `windCount`, `windType`, `randomDamping`, `randomDampingCycle`, `randomCycleScaling` | same |
+| `unknown14` | same (chain2 only), uint32 held as a signed int |
 | `dir0` … `dir4` (vectors) | `dir0X/Y/Z` … `dir4X/Y/Z` |
 | `min0`…`min4`, `max0`…`max4`, `phaseShift0`…`phaseShift4`, `cycle0`…`cycle4`, `interval0`…`interval4` | same |
 
@@ -218,3 +219,4 @@ Its `RE_CHAIN_LINK_COLLISION` children, in name order, are the link's node entri
 - **1** (same API version): bug fix, the one exception to "`~TYPE` never changes". CLSP collections that older versions of *Create Chain Header* typed `RE_CHAIN_COLLECTION` are retyped `RE_CLSP_COLLECTION` when a file is opened or the add-on is enabled (see [Collections](#collections) for the exact checks). New CLSP collections are typed correctly from the start.
 - **2**: `export_bytes` takes `as_format` (`"chain2"`, `"clsp"`). Calls without it give the same bytes as before.
 - **2** (same API version, addition): CLSP boxes (shape 2) are imported as `RE_CHAIN_COLLISION_BOX` objects and exported. Before, import dropped them. A sphere's pair joint is kept in `pairJoint`; before, export always wrote none. Chain and chain2 OBBs (shape 3) and planes (shape 4) are imported as `RE_CHAIN_COLLISION_BOX` / `RE_CHAIN_COLLISION_PLANE` objects too; before, they were `RE_CHAIN_COLLISION_SINGLE` spheres, or capsules when their pair joint was set. Bug fixes: a chain sphere's `pairPos` is imported into `endCollisionOffset` (export wrote 0 before), and a collision with a `rotationOrder` outside the enum no longer stops the import. CLSP joint hashes drop a `b<digits>:` bone name prefix, as import already matched them.
+- **3**: header properties renamed. `highFPSCalculateMode` (+0x72, u16) is `restartDampingHoldIterations`: it is not the game's High FPS Calculate Mode. `wilds_unkn1` (+0x74, u8) is `highFpsCalculateMode`, now an enum (`"0"` Default, `"1"` LimitedVariableStepTime, `"2"` VariableStepTime); a file value outside it is stored as is and listed as its number. The file fields in `file_re_chain2.py` carry the same new names. A .blend saved before keeps its values: they are moved to the new names when it is opened. Addition: wind settings `unknown14`, the 4 bytes at +0x14 of a chain2 wind record (`null` in the file module before, read as a float and not kept in the scene, so export wrote 0). Bug fix: a wind `windDirection` outside Global / Local (RE9 files have 2) is stored as is and listed as its number; before, the import stopped.

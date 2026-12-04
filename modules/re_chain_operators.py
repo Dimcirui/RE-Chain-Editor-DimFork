@@ -2128,8 +2128,8 @@ class WM_OT_SetAttrFlags(Operator):
 		description="The root node may turn instead of keeping its bone's rotation",
 		default = False)
 	AngleLimit : bpy.props.BoolProperty(
-		name="Enabled Angle Limit",
-		description="Applies the nodes' angle limits",
+		name="Angle Limit",
+		description="Applies the nodes' angle limits. No name in the game. This is the file's bit, not the prefab's Enabled Angle Limit switch: that one is a separate run-time switch, on by default, that the file does not set",
 		default = False)
 	ExtraNode : bpy.props.BoolProperty(
 		name="Extra Tail Node",
@@ -2173,7 +2173,7 @@ class WM_OT_SetAttrFlags(Operator):
 		default = False)
 	AngleLimitRestitution : bpy.props.BoolProperty(
 		name="Angle Limit Bounce",
-		description="Bounces off the angle limit, by the node's Restitution and Stop Speed. Hinge only",
+		description="Bounces off the angle limit, by the node's Restitution and Stop Speed. Hinge only. No name in the game. This is the file's bit, not the prefab's Enabled Angle Limit Reflection switch, a separate run-time switch that the file does not set",
 		default = False)
 	StretchBoth : bpy.props.BoolProperty(
 		name="Stretch Both",
@@ -2185,7 +2185,7 @@ class WM_OT_SetAttrFlags(Operator):
 		default = False)
 	EnableEnvWind : bpy.props.BoolProperty(
 		name="Environment Wind",
-		description="Feels the stage (environment) wind, scaled by the setting's Env Wind Effect Coefficient",
+		description="Feels the stage (environment) wind, scaled by the setting's Env Wind Effect Coef",
 		default = False)
 	ScaleAnimation : bpy.props.BoolProperty(
 		name="Enabled Scale Animation",
@@ -2453,11 +2453,11 @@ class WM_OT_SetSettingAttrFlags(Operator):
 		default = False)
 	UseReduceDistanceCurve : bpy.props.BoolProperty(
 		name="Use Reduce Distance Curve",
-		description="Reduce Self Distance Rate follows a curve of the chain root's speed (m/s): the Settings Sub Data list",
+		description="Reduce Distance follows a curve of the chain root's speed (m/s): the Settings Sub Data list",
 		default = False)
 	#chain2: the two Virtual Ground bits as one choice
 	VirtualGroundType : bpy.props.EnumProperty(
-		name="Virtual Ground",
+		name="Virtual Ground Type",
 		description="The ground plane of groups with Virtual Ground ticked: Root is at the character's height, Target at the prefab's Virtual Ground Target Height (a world height)",
 		items=[ ("NONE", "None", "No virtual ground"),
 				("ROOT", "Root", "A ground at the character's height (or the object it is attached to)"),

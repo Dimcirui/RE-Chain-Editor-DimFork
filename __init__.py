@@ -775,6 +775,10 @@ def migrateCLSPTypesOnEnable():
 		migrateCLSPCollectionTypes()
 	except Exception as err:
 		print(f"RE Chain Editor: CLSP collection type check failed: {err}")
+	try:
+		migrateFlagFields()
+	except Exception as err:
+		print(f"RE Chain Editor: field migration failed: {err}")
 	return None
 
 def register():
