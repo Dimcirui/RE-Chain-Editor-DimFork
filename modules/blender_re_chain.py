@@ -1522,6 +1522,14 @@ def buildChainFile(chainCollection,version,isChain2 = False,fixScene = True,warn
 		#A header from before the ID was kept keeps the setting by ID from now on
 		if header.defaultSettingID < 0 and settingIDs:
 			header.defaultSettingID = settingIDs[defaultSettingIdx]
+	if isChain2 and chainGroupObjList:
+		#A group whose Exe Order is above the header's Last Exe Order never steps in game
+		maxExeOrder = max(obj.re_chain_chaingroup.rotationOrder for obj in chainGroupObjList)
+		if maxExeOrder > newChainFile.Header.rotationOrder:
+			warn(f"Last Exe Order raised from {newChainFile.Header.rotationOrder} to {maxExeOrder}, the highest group Exe Order; groups above it would not move")
+			newChainFile.Header.rotationOrder = maxExeOrder
+			if fixScene:
+				header.rotationOrder = maxExeOrder
 
 	chainGroupTerminateNodeHashDict = {}#Used for chain links
 	for windSettingsObj in windSettingsObjList:
