@@ -721,7 +721,7 @@ class ChainGroupData():
 		self.autoBlendCheckNodeNo = 0
 		self.windID = 0
 		self.terminateNodeNameHash = 0#MURMUR HASH
-		self.attrFlags = 33971#ENUM
+		self.attrFlags = 33955#ENUM
 		self.collisionFilterFlags = 0#ENUM
 		self.extraNodeLocalPosX = 0.0
 		self.extraNodeLocalPosY = 0.0
