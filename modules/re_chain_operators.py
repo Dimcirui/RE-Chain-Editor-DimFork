@@ -19,6 +19,21 @@ from .re_chain_cfil import cfilGames,gamesWithCfil,gamesForVersion
 from .re_chain_geoNodes import getColCapsuleGeoNodeTree,getColSphereGeoNodeTree,getChainLinkGeoNodeTree,getConeGeoNodeTree,getLinkColGeoNodeTree,getChainGroupMat
 
 
+#Full cone angle given to new chain nodes: 30 degrees each way off the limit direction
+NEW_NODE_ANGLE_LIMIT = radians(60.0)
+
+def nodeSpacing(armature,chainList,boneIndex):
+	"""The distance from a new node to the next one (the last node: to the one before it; a lone node: its bone's length).
+	A new node's collision radius is capped at it, so the node's sphere does not take in its neighbour."""
+	def head(index):
+		return armature.matrix_world @ armature.data.bones[chainList[index].name].head_local
+	if boneIndex + 1 < len(chainList):
+		return (head(boneIndex + 1) - head(boneIndex)).length
+	if boneIndex > 0:
+		return (head(boneIndex) - head(boneIndex - 1)).length
+	bone = armature.data.bones[chainList[boneIndex].name]
+	return (armature.matrix_world @ bone.tail_local - armature.matrix_world @ bone.head_local).length
+
 class WM_OT_ChainFromBone(Operator):
 	bl_label = "Create Chain From Bone"
 	bl_idname = "re_chain.chain_from_bone"
@@ -105,6 +120,10 @@ class WM_OT_ChainFromBone(Operator):
 						node = Chain2NodeData()
 					else:
 						node = ChainNodeData()
+					node.angleLimitRad = NEW_NODE_ANGLE_LIMIT
+					spacing = nodeSpacing(armature,chainList,boneIndex)
+					if spacing > 0.0:
+						node.collisionRadius = min(node.collisionRadius,spacing)
 					getChainNode(node, nodeObj,isChain2)
 					nodeParent = nodeObj
 					nodeObj.empty_display_size = .02
