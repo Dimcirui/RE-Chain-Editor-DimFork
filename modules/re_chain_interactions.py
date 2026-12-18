@@ -13,7 +13,7 @@ import gpu
 from gpu_extras.batch import batch_for_shader
 from bpy.app.handlers import persistent
 
-from .re_chain_type_sync import getOwningChainCollection,chainFileTypeForCollection
+from .re_chain_type_sync import getOwningChainCollection,chainFileTypeForCollection,chainVersionForCollection
 from .re_chain_propertyGroups import linkCollisionSetting
 
 COLLISION_TYPES = ("RE_CHAIN_COLLISION_SINGLE","RE_CHAIN_COLLISION_CAPSULE_ROOT","RE_CHAIN_COLLISION_PLANE","RE_CHAIN_COLLISION_BOX")
@@ -38,12 +38,7 @@ class ChainInfo():
 	def __init__(self,collection,reference):
 		self.collection = collection
 		self.fileType = chainFileTypeForCollection(collection.name) or "chain"
-		headers = [obj for obj in collection.all_objects if obj.get("TYPE",None) == "RE_CHAIN_HEADER"]
-		try:
-			version = int(getattr(headers[0].re_chain_header,"version",0)) if headers else 0
-		except ValueError:
-			version = 0
-		self.hasCLSP = self.fileType == "chain2" or version >= 55
+		self.hasCLSP = self.fileType == "chain2" or (chainVersionForCollection(collection) or 0) >= 55
 		ownCollisions = collisionsOf(collection)
 		self.own = set(ownCollisions)
 		if not self.hasCLSP:

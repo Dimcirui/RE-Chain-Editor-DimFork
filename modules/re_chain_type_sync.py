@@ -17,6 +17,21 @@ def chainFileTypeForCollection(collectionName):
 		return None
 	return "chain2" if baseName.endswith(".chain2") else "chain"
 
+def chainVersionForCollection(collection):
+	"""The .chain version a chain collection was last exported or imported as; None when neither is known."""
+	for value in (collection.get("BatchExport_path"),collection.get("~CHAINVERSION")):
+		if value is None:
+			continue
+		try:
+			return int(value) if not isinstance(value,str) else int(value.rsplit(".",1)[-1])
+		except (ValueError,TypeError):
+			continue
+	return None
+
+def chainVersionForObject(obj):
+	collection = getOwningChainCollection(obj)
+	return chainVersionForCollection(collection) if collection is not None else None
+
 def syncChainFileType(*args):
 	#Runs from msgbus, where an exception would reach the UI event loop
 	try:

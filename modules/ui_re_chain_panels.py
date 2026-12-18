@@ -8,7 +8,7 @@ from bpy.types import (Panel,
 
 from .file_re_chain import version
 from .re_chain_names import propLabel,pickName
-from .re_chain_type_sync import chainFileTypeForCollection
+from .re_chain_type_sync import chainFileTypeForCollection,chainVersionForObject
 from .re_chain_propertyGroups import defaultSettingObj,headerSettings
 
 def tag_redraw(context, space_type="PROPERTIES", region_type="WINDOW"):
@@ -592,12 +592,23 @@ class OBJECT_PT_ChainGroupPanel(Panel):
 		row.prop(re_chain_chaingroup, "attrFlags")
 		row.operator("re_chain.set_attr_flags",icon='DOWNARROW_HLT', text="")
 		
-		col2.prop(re_chain_chaingroup, "dampingNoise0")
-		col2.prop(re_chain_chaingroup, "dampingNoise1")
-		col2.prop(re_chain_chaingroup, "endRotConstMax")
-		col2.prop(re_chain_chaingroup, "angleLimitDirectionMode")
-		
-		if context.scene.re_chain_toolpanel.chainFileType == "chain":
+		#A .chain group writes only some fields, by version; chain2 writes them all
+		isChain = context.scene.re_chain_toolpanel.chainFileType == "chain"
+		version = chainVersionForObject(object) if isChain else None
+		#Every field is shown as usual when the version (the game) is not known
+		known = version is not None
+		has35 = not known or version >= 35
+		has48 = not known or version >= 48
+		hasCLSPFields = not known or version >= 52
+		#.chain 52 to 54 write the CLSP mask, but only 55 and above collide with CLSP shapes
+		clspUsed = not known or version >= 55
+		if has35:
+			col2.prop(re_chain_chaingroup, "dampingNoise0")
+			col2.prop(re_chain_chaingroup, "dampingNoise1")
+			col2.prop(re_chain_chaingroup, "endRotConstMax")
+			col2.prop(re_chain_chaingroup, "angleLimitDirectionMode")
+
+		if isChain:
 			col2.prop(re_chain_chaingroup, "extraNodeLocalPos")
 			row = col2.row()
 			row.prop(re_chain_chaingroup, "collisionFilterFlags")
@@ -607,23 +618,32 @@ class OBJECT_PT_ChainGroupPanel(Panel):
 			#Greyed: with no count every node is simulated
 			greyed(col2,re_chain_chaingroup.interpCount != 0).prop(re_chain_chaingroup, "nodeInterpolationMode")
 		
-		col2.prop(re_chain_chaingroup, "colliderQualityLevel")
-		row = col2.row()
-		row.prop(re_chain_chaingroup, "clspFlags0")
-		row.operator("re_chain.set_bit_flags",icon='DOWNARROW_HLT', text="").target = "re_chain_chaingroup.clspFlags0"
-		col2.prop(re_chain_chaingroup, "clspFlags1")
+		if has48:
+			col2.prop(re_chain_chaingroup, "colliderQualityLevel")
+		if hasCLSPFields:
+			clspCol = greyed(col2,clspUsed)
+			row = clspCol.row()
+			row.prop(re_chain_chaingroup, "clspFlags0")
+			row.operator("re_chain.set_bit_flags",icon='DOWNARROW_HLT', text="").target = "re_chain_chaingroup.clspFlags0"
+			clspCol.prop(re_chain_chaingroup, "clspFlags1")
+			if not clspUsed:
+				note = col2.row()
+				note.alignment = 'RIGHT'
+				note.label(text=f"Not used by chain version {version}: CLSP collision needs 55 or above")
 
 		col2.prop(re_chain_chaingroup, "autoBlendCheckNodeNo")
-		col2.prop(re_chain_chaingroup, "tagCount")
-		col2.prop(re_chain_chaingroup, "tag0")
-		col2.prop(re_chain_chaingroup, "tag1")
-		col2.prop(re_chain_chaingroup, "tag2")
-		col2.prop(re_chain_chaingroup, "tag3")
-		
-		col2.prop(re_chain_chaingroup, "hierarchyHash0")
-		col2.prop(re_chain_chaingroup, "hierarchyHash1")
-		col2.prop(re_chain_chaingroup, "hierarchyHash2")
-		col2.prop(re_chain_chaingroup, "hierarchyHash3")
+		if has35:
+			col2.prop(re_chain_chaingroup, "tagCount")
+			col2.prop(re_chain_chaingroup, "tag0")
+			col2.prop(re_chain_chaingroup, "tag1")
+			col2.prop(re_chain_chaingroup, "tag2")
+			col2.prop(re_chain_chaingroup, "tag3")
+
+		if has48:
+			col2.prop(re_chain_chaingroup, "hierarchyHash0")
+			col2.prop(re_chain_chaingroup, "hierarchyHash1")
+			col2.prop(re_chain_chaingroup, "hierarchyHash2")
+			col2.prop(re_chain_chaingroup, "hierarchyHash3")
 
 class OBJECT_PT_ChainSubGroupPanel(Panel):
 	bl_label = "RE Chain Sub Group Settings"

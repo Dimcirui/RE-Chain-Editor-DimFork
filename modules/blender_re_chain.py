@@ -551,6 +551,8 @@ def importChainFile(filepath,options,isChain2 = False):
 					parentCollection = collection
 					break
 		chainCollection = createChainCollection(chainFileName,parentCollection)
+		if chainVersion != None and not isChain2:
+			chainCollection["~CHAINVERSION"] = chainVersion#The version the panels show fields for
 		try:
 				assetPath = getAssetPath(filepath)
 				if assetPath != None:
