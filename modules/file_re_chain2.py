@@ -1,6 +1,7 @@
 #Author: NSA Cloud
 
 
+import io
 from .gen_functions import textColors,raiseWarning,raiseError,getPaddingAmount,getPaddedPos,read_uint,read_int,read_uint64,read_int64,read_float,read_ushort,read_ubyte,read_unicode_string,read_byte,read_short,write_uint,write_int,write_uint64,write_int64,write_float,write_ushort,write_ubyte,write_unicode_string,write_byte,write_short
 
 VERSION_DD2 = 4
@@ -737,7 +738,7 @@ class Chain2NodeData():
 		write_uint(file,self.jointHash)
 		for val in self.basePos:
 			write_float(file,val)
-		write_float(file, self.padding)#VERSION 48
+		write_uint(file, self.padding)#VERSION 48
 		file.write(b"\x00"*getPaddingAmount(file.tell(), 16))
 
 	def __str__(self):
@@ -1324,11 +1325,13 @@ def readREChain2(filepath):
 def writeREChain2(chainFile,filepath):
 	print(textColors.OKCYAN + "__________________________________\nChain2 write started." + textColors.ENDC)
 	print("Opening " + filepath)
+	#Serialize into memory first, so a failed write leaves the existing file untouched
+	buffer = io.BytesIO()
+	chainFile.write(buffer)
 	try:
 		file = open(filepath,"wb")
 	except:
 		raiseError("Failed to open " + filepath)
-	
-	chainFile.write(file)
+	file.write(buffer.getvalue())
 	file.close()
 	print(textColors.OKGREEN + "__________________________________\nChain2 write finished." + textColors.ENDC)

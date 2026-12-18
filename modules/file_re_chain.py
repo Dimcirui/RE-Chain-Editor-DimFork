@@ -1,5 +1,6 @@
 #Author: NSA Cloud
 
+import io
 from .gen_functions import textColors,raiseWarning,raiseError,getPaddingAmount,read_uint,read_int,read_uint64,read_int64,read_float,read_ushort,read_ubyte,read_unicode_string,read_byte,read_short,write_uint,write_int,write_uint64,write_int64,write_float,write_ushort,write_ubyte,write_unicode_string,write_byte,write_short
 
 version = 48
@@ -283,7 +284,7 @@ class ChainSettingsData():
 			self.padding = read_ushort(file)
 		if version >= 52:
 			self.motionForce = read_float(file)#VERSION 52
-			self.padding2 = read_float(file)#VERSION 52
+			self.padding2 = read_uint(file)#VERSION 52
 		self.reduceSelfDistanceRate = read_float(file)
 		self.secondReduceDistanceRate = read_float(file)
 		self.secondReduceDistanceSpeed = read_float(file)
@@ -677,7 +678,7 @@ class ChainNodeData():
 		if version >= 35:
 			write_uint64(file, self.jiggleDataOffset)
 			write_float(file, self.gravityCoef)#VERSION 48
-			write_float(file, self.padding)#VERSION 48
+			write_uint(file, self.padding)#VERSION 48
 		file.write(b"\x00"*getPaddingAmount(file.tell(), 16))
 
 	def __str__(self):
@@ -785,7 +786,7 @@ class ChainGroupData():
 			self.subGroupCount = read_ushort(file)#padding on version 35, becomes subgroup count on 44
 		if version >= 48:
 			self.colliderQualityLevel = read_uint(file)#VERSION 48
-			self.padding = read_int(file)#VERSION 48
+			self.padding = read_uint(file)#VERSION 48
 		if version >= 52:
 			self.clspFlags0 = read_int(file)#VERSION 52
 			self.clspFlags1 = read_int(file)#VERSION 52
@@ -1293,11 +1294,13 @@ def readREChain(filepath):
 def writeREChain(chainFile,filepath):
 	print(textColors.OKCYAN + "__________________________________\nChain write started." + textColors.ENDC)
 	print("Opening " + filepath)
+	#Serialize into memory first, so a failed write leaves the existing file untouched
+	buffer = io.BytesIO()
+	chainFile.write(buffer)
 	try:
 		file = open(filepath,"wb")
 	except:
 		raiseError("Failed to open " + filepath)
-	
-	chainFile.write(file)
+	file.write(buffer.getvalue())
 	file.close()
 	print(textColors.OKGREEN + "__________________________________\nChain write finished." + textColors.ENDC)
